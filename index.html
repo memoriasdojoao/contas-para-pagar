@@ -10,6 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Contas do Mês</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
@@ -23,7 +24,11 @@ body{font-family:'Syne',sans-serif;background:#0a0a0f;color:#e8e4d8;min-height:1
 @keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,30px)}}
 @keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,40px)}}
 @keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-30px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");background-size:200px}
+/* LOCK */
 .lock-screen{position:fixed;inset:0;background:#0a0a0f;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem}
 .lock-screen.hidden{display:none}
 .lock-icon{font-size:2.5rem}
@@ -38,16 +43,16 @@ body{font-family:'Syne',sans-serif;background:#0a0a0f;color:#e8e4d8;min-height:1
 .lock-key:hover{background:rgba(232,228,216,.1);border-color:rgba(232,228,216,.2)}
 .lock-key.pressed{transform:scale(.92);background:rgba(200,240,96,.15);border-color:rgba(200,240,96,.4)}
 .lock-key.clear{font-size:.8rem;color:rgba(232,228,216,.4)}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+/* APP */
 .app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:2rem 1.5rem 4rem}
-.who-bar{display:flex;align-items:center;gap:.75rem;background:rgba(232,228,216,.03);border:1px solid rgba(232,228,216,.07);border-radius:10px;padding:.6rem 1rem;margin-bottom:1.5rem}
+.who-bar{display:flex;align-items:center;gap:.75rem;background:rgba(232,228,216,.03);border:1px solid rgba(232,228,216,.07);border-radius:10px;padding:.6rem 1rem;margin-bottom:1.5rem;flex-wrap:wrap}
 .who-label{color:rgba(232,228,216,.35);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
 .who-select{background:transparent;border:none;color:#e8e4d8;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;outline:none;-webkit-appearance:none}
 .who-select option{background:#111118}
 .manage-btn{background:rgba(232,228,216,.05);border:1px solid rgba(232,228,216,.1);border-radius:7px;padding:.35rem .75rem;font-size:.68rem;font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,228,216,.45);cursor:pointer;transition:all .2s}
 .manage-btn:hover{background:rgba(232,228,216,.1);color:#e8e4d8}
+.chart-btn{background:rgba(200,240,96,.07);border:1px solid rgba(200,240,96,.2);border-radius:7px;padding:.35rem .75rem;font-size:.68rem;font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(200,240,96,.7);cursor:pointer;transition:all .2s}
+.chart-btn:hover{background:rgba(200,240,96,.15);color:#c8f060}
 .sync-time{margin-left:auto;font-size:.68rem;font-family:'Space Mono',monospace;color:rgba(232,228,216,.2)}
 header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid rgba(232,228,216,.08)}
 .header-left h1{font-size:.95rem;font-weight:400;color:rgba(232,228,216,.4);letter-spacing:.15em;text-transform:uppercase;margin-bottom:.25rem}
@@ -64,6 +69,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
 .progress-count{font-size:.75rem;color:rgba(232,228,216,.35);font-family:'Space Mono',monospace}
 .alert-banner{background:rgba(255,180,50,.07);border:1px solid rgba(255,180,50,.2);border-radius:10px;padding:.75rem 1rem;margin-bottom:1.5rem;display:none;align-items:center;gap:.75rem;font-size:.85rem;color:#fdb834}
 .alert-banner.visible{display:flex}
+/* CARDS */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:1rem;margin-bottom:2.5rem}
 .card-c0{background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(99,102,241,.1)) !important;border-color:rgba(139,92,246,.25) !important}
 .card-c1{background:linear-gradient(135deg,rgba(14,165,233,.2),rgba(6,182,212,.1)) !important;border-color:rgba(56,189,248,.25) !important}
@@ -77,31 +83,37 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
 .card:hover{border-color:rgba(255,255,255,.25);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.15)}
 .card.paid{opacity:.3;filter:saturate(0.3)}
 .card.paid:hover{opacity:.45;transform:translateY(-2px)}
-.card.urgent:not(.paid){border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08);box-shadow:0 4px 24px rgba(251,191,36,.1),inset 0 1px 0 rgba(251,191,36,.2)}
-.card-day{font-family:'Space Mono',monospace;font-size:.68rem;color:rgba(232,228,216,.3);letter-spacing:.08em;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+.card.urgent:not(.paid){border-color:rgba(251,191,36,.4);box-shadow:0 4px 24px rgba(251,191,36,.1),inset 0 1px 0 rgba(251,191,36,.2)}
+.card-day{font-family:'Space Mono',monospace;font-size:.68rem;color:rgba(232,228,216,.3);letter-spacing:.08em;margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem}
 .day-badge{background:rgba(232,228,216,.07);border-radius:4px;padding:1px 6px;font-size:.65rem}
 .urgent-dot{width:6px;height:6px;border-radius:50%;background:#fdb834;margin-left:auto;animation:pulse 1.5s infinite}
 .paid-by{font-size:.62rem;color:rgba(232,228,216,.25);margin-left:auto;font-family:'Space Mono',monospace}
-.card-name{font-size:1.05rem;font-weight:700;color:#e8e4d8;margin-bottom:.9rem;letter-spacing:-.01em}
+.card-name{font-size:1.05rem;font-weight:700;color:#e8e4d8;margin-bottom:.3rem;letter-spacing:-.01em}
 .card.paid .card-name{text-decoration:line-through;color:rgba(232,228,216,.35)}
+.card-value{font-family:'Space Mono',monospace;font-size:.72rem;color:#c8f060;margin-bottom:.75rem;min-height:1rem}
 .card-actions{display:flex;align-items:center;justify-content:space-between}
 .check-btn{display:flex;align-items:center;gap:.5rem;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(232,228,216,.35);transition:color .2s;background:none;border:none;cursor:pointer;padding:0;font-family:'Syne',sans-serif}
 .check-btn:hover{color:#c8f060}
 .card.paid .check-btn{color:rgba(232,228,216,.2)}
 .check-circle{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
 .check-circle svg{width:10px;height:10px}
+/* HISTORY */
 .section-history{border-top:1px solid rgba(232,228,216,.06);padding-top:1.5rem}
 .section-title{font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:rgba(232,228,216,.22);margin-bottom:1rem;display:flex;align-items:center;gap:.75rem}
 .section-title::after{content:'';flex:1;height:1px;background:rgba(232,228,216,.06)}
 .history-list{display:flex;flex-direction:column;gap:.5rem}
-.history-item{display:flex;justify-content:space-between;align-items:center;padding:.6rem .9rem;background:rgba(232,228,216,.02);border:1px solid rgba(232,228,216,.05);border-radius:8px}
+.history-item{display:flex;justify-content:space-between;align-items:center;padding:.6rem .9rem;background:rgba(232,228,216,.02);border:1px solid rgba(232,228,216,.05);border-radius:8px;cursor:pointer;transition:all .2s}
+.history-item:hover{border-color:rgba(232,228,216,.15);background:rgba(232,228,216,.04)}
 .history-month{font-family:'Space Mono',monospace;font-size:.68rem;color:rgba(232,228,216,.28);letter-spacing:.06em}
 .history-bills{color:rgba(232,228,216,.45);font-size:.75rem;margin-top:2px}
+.history-meta{text-align:right}
 .history-count{font-family:'Space Mono',monospace;font-size:.7rem;color:#c8f060;opacity:.65}
+.history-total-val{font-family:'Space Mono',monospace;font-size:.65rem;color:rgba(232,228,216,.3);margin-top:2px}
 .empty-history{font-size:.8rem;color:rgba(232,228,216,.18);font-style:italic;padding:.5rem 0}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;padding:1rem}
 .modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:#111118;border:1px solid rgba(232,228,216,.12);border-radius:16px;padding:2rem;width:90%}
+.modal{background:#111118;border:1px solid rgba(232,228,216,.12);border-radius:16px;padding:2rem;width:100%;max-height:90vh;overflow-y:auto}
 .modal h2{font-size:1.3rem;font-weight:800;color:#e8e4d8;margin-bottom:1.25rem}
 .modal-btn-row{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem}
 .btn{border:none;border-radius:8px;padding:.6rem 1.25rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;letter-spacing:.05em;text-transform:uppercase;transition:opacity .2s}
@@ -126,26 +138,39 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
 .modal-roll h2{color:#c8f060}
 .modal-roll p{font-size:.85rem;color:rgba(232,228,216,.42);line-height:1.6;margin-bottom:1.5rem}
 .modal-roll .modal-btn-row{justify-content:center}
-
-.history-item{cursor:pointer}
-.history-item:hover{border-color:rgba(232,228,216,.15);background:rgba(232,228,216,.04)}
-.month-detail-modal{max-width:440px}
+/* DETAIL MODAL */
 .month-detail-modal h2{margin-bottom:.25rem}
 .month-detail-subtitle{font-size:.75rem;color:rgba(232,228,216,.35);font-family:'Space Mono',monospace;margin-bottom:1.25rem}
-.detail-bill-row{display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;border-radius:8px;margin-bottom:.4rem;font-size:.88rem}
+.detail-bill-row{display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;border-radius:8px;margin-bottom:.4rem;font-size:.88rem;cursor:pointer;transition:all .2s}
 .detail-bill-row.paid-row{background:rgba(200,240,96,.06);border:1px solid rgba(200,240,96,.12)}
+.detail-bill-row.paid-row:hover{background:rgba(200,240,96,.1)}
 .detail-bill-row.unpaid-row{background:rgba(232,80,80,.05);border:1px solid rgba(232,80,80,.12)}
+.detail-bill-row.unpaid-row:hover{background:rgba(232,80,80,.1)}
 .detail-bill-icon{font-size:.9rem;flex-shrink:0}
 .detail-bill-name{flex:1;font-weight:600}
-.detail-bill-day{font-family:'Space Mono',monospace;font-size:.68rem;color:rgba(232,228,216,.35)}
-.detail-bill-who{font-size:.65rem;color:rgba(232,228,216,.3);font-family:'Space Mono',monospace;margin-left:auto}
+.detail-bill-value{font-family:'Space Mono',monospace;font-size:.72rem;color:#c8f060;margin-left:auto;cursor:pointer}
+.detail-bill-hint{font-size:.6rem;color:rgba(232,228,216,.25);font-family:'Space Mono',monospace}
 .detail-section-label{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,228,216,.25);margin:.75rem 0 .4rem}
+/* VALUE INPUT */
+.value-input-wrap{display:flex;align-items:center;gap:.4rem;background:rgba(232,228,216,.05);border:1px solid rgba(200,240,96,.3);border-radius:6px;padding:.3rem .5rem}
+.value-input-wrap input{background:transparent;border:none;color:#c8f060;font-family:'Space Mono',monospace;font-size:.8rem;width:90px;outline:none}
+.value-input-wrap span{color:rgba(232,228,216,.4);font-size:.75rem}
+/* VALUE MODAL */
+.value-modal-inner{max-width:320px}
+/* CHART */
+.chart-modal-inner{max-width:780px}
+.chart-period-btns{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.period-btn{background:rgba(232,228,216,.05);border:1px solid rgba(232,228,216,.1);border-radius:7px;padding:.35rem .9rem;font-size:.72rem;font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(232,228,216,.4);cursor:pointer;transition:all .2s}
+.period-btn:hover{background:rgba(232,228,216,.1);color:#e8e4d8}
+.period-btn.active{background:rgba(200,240,96,.12);border-color:rgba(200,240,96,.35);color:#c8f060}
+.chart-wrap{position:relative;height:320px}
 </style>
 </head>
 <body>
 <div class="grain"></div>
 <div class="bg-orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div><div class="orb orb4"></div></div>
 
+<!-- LOCK -->
 <div class="lock-screen" id="lock-screen">
   <div class="lock-icon">💰</div>
   <div class="lock-title">Contas do Mês</div>
@@ -171,6 +196,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
   </div>
 </div>
 
+<!-- APP -->
 <div class="app" id="app" style="display:none">
   <div class="who-bar">
     <span class="who-label">Marcando como:</span>
@@ -178,7 +204,8 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
       <option value="João">João</option>
       <option value="Namorada">Namorada</option>
     </select>
-    <button class="manage-btn" onclick="openManage()">⚙ Gerenciar contas</button>
+    <button class="manage-btn" onclick="openManage()">⚙ Gerenciar</button>
+    <button class="chart-btn" onclick="openChart()">📈 Evolução</button>
     <span class="sync-time" id="sync-time">—</span>
   </div>
 
@@ -256,10 +283,56 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
   </div>
 </div>
 
+<!-- VALUE MODAL (ao marcar conta do mês atual) -->
+<div class="modal-overlay" id="value-modal">
+  <div class="modal value-modal-inner">
+    <h2>💸 Quanto pagou?</h2>
+    <p style="font-size:.82rem;color:rgba(232,228,216,.4);margin-bottom:1.25rem">Registre o valor pago. Pode deixar em branco.</p>
+    <div class="form-group">
+      <label class="form-label">Valor (ex: 23000)</label>
+      <input class="form-input" id="v-amount" type="number" min="0" step="0.01" placeholder="0.00">
+    </div>
+    <div class="modal-btn-row">
+      <button class="btn btn-ghost" onclick="confirmValue(null)">Pular</button>
+      <button class="btn btn-primary" onclick="confirmValue()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MONTH DETAIL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal month-detail-modal" style="max-width:460px">
+    <h2 id="detail-title"></h2>
+    <div class="month-detail-subtitle" id="detail-subtitle"></div>
+    <div id="detail-body"></div>
+    <div class="modal-btn-row">
+      <button class="btn btn-ghost" onclick="document.getElementById('detail-modal').classList.remove('open')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHART MODAL -->
+<div class="modal-overlay" id="chart-modal">
+  <div class="modal chart-modal-inner">
+    <h2>📈 Evolução de valores</h2>
+    <div class="chart-period-btns">
+      <button class="period-btn active" onclick="setChartPeriod(3,this)">3 meses</button>
+      <button class="period-btn" onclick="setChartPeriod(6,this)">6 meses</button>
+      <button class="period-btn" onclick="setChartPeriod(9,this)">9 meses</button>
+      <button class="period-btn" onclick="setChartPeriod(12,this)">12 meses</button>
+    </div>
+    <div class="chart-wrap"><canvas id="evolution-chart"></canvas></div>
+    <div class="modal-btn-row">
+      <button class="btn btn-ghost" onclick="document.getElementById('chart-modal').classList.remove('open')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const WORKER = "https://contas-do-mes.joaovictorcruzsantos.workers.dev";
 const PASS   = "306020";
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLORS = ['#7c3aed','#0ea5e9','#10b981','#f59e0b','#ec4899','#ef4444','#a855f7'];
 const DEFAULT_BILLS = [
   {id:'aysa',      name:'AYSA',      day:1},
   {id:'alquiler',  name:'Alquiler',  day:5},
@@ -275,23 +348,26 @@ const CY = now.getFullYear(), CM = now.getMonth(), TODAY = now.getDate();
 let data = {months:{},history:[],bills:[...DEFAULT_BILLS],_lastMonth:{y:CY,m:CM}};
 let who = localStorage.getItem('bills_who')||'João';
 let editId = null;
+let pendingValueBillId = null;
+let currentDetailEntry = null;
+let chartInstance = null;
+let chartPeriod = 3;
 
 // ── LOCK ──────────────────────────────────────────────────────────────────────
 let lockInput = "";
-
-function lockKey(k) {
-  if (lockInput.length >= 6) return;
-  lockInput += k;
-  const btn = document.getElementById('k'+k);
-  if (btn) { btn.classList.add('pressed'); setTimeout(()=>btn.classList.remove('pressed'),150); }
+function lockKey(k){
+  if(lockInput.length>=6)return;
+  lockInput+=k;
+  const btn=document.getElementById('k'+k);
+  if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),150);}
   updateDots();
-  if (lockInput.length === 6) setTimeout(checkPass, 120);
+  if(lockInput.length===6)setTimeout(checkPass,120);
 }
-function lockClear() { lockInput=lockInput.slice(0,-1); updateDots(); }
-function lockReset() { lockInput=""; document.querySelectorAll('.lock-dot').forEach(d=>d.classList.remove('filled','error')); }
-function updateDots() { for(let i=0;i<6;i++){const d=document.getElementById('d'+i);d.classList.remove('error');d.classList.toggle('filled',i<lockInput.length);} }
-function checkPass() {
-  if (lockInput===PASS) {
+function lockClear(){lockInput=lockInput.slice(0,-1);updateDots();}
+function lockReset(){lockInput="";document.querySelectorAll('.lock-dot').forEach(d=>d.classList.remove('filled','error'));}
+function updateDots(){for(let i=0;i<6;i++){const d=document.getElementById('d'+i);d.classList.remove('error');d.classList.toggle('filled',i<lockInput.length);}}
+function checkPass(){
+  if(lockInput===PASS){
     sessionStorage.setItem('bills_auth','1');
     document.getElementById('lock-screen').classList.add('hidden');
     document.getElementById('app').style.display='block';
@@ -301,17 +377,15 @@ function checkPass() {
     setTimeout(lockReset,600);
   }
 }
-
-document.addEventListener('keydown', e => {
-  if (!document.getElementById('lock-screen').classList.contains('hidden')) {
-    if (e.key>='0'&&e.key<='9') lockKey(e.key);
-    else if (e.key==='Backspace') lockClear();
-    else if (e.key==='Escape') lockReset();
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lock-screen').classList.contains('hidden')){
+    if(e.key>='0'&&e.key<='9')lockKey(e.key);
+    else if(e.key==='Backspace')lockClear();
+    else if(e.key==='Escape')lockReset();
   }
 });
-
-function checkAuth() {
-  if (sessionStorage.getItem('bills_auth')==='1') {
+function checkAuth(){
+  if(sessionStorage.getItem('bills_auth')==='1'){
     document.getElementById('lock-screen').classList.add('hidden');
     document.getElementById('app').style.display='block';
     return true;
@@ -320,29 +394,27 @@ function checkAuth() {
 }
 
 // ── SYNC ──────────────────────────────────────────────────────────────────────
-function setSS(state,txt) { document.getElementById('sync-dot').className='sync-dot '+state; document.getElementById('sync-label').textContent=txt; }
-
-async function remoteRead() {
+function setSS(state,txt){document.getElementById('sync-dot').className='sync-dot '+state;document.getElementById('sync-label').textContent=txt;}
+async function remoteRead(){
   setSS('syncing','sincronizando...');
-  try {
-    const r = await fetch(WORKER,{cache:'no-store'});
-    if (!r.ok) throw 0;
-    const d = await r.json();
-    data = Object.assign({months:{},history:[],bills:[...DEFAULT_BILLS],_lastMonth:{y:CY,m:CM}},d);
-    if (!data.bills||!data.bills.length) data.bills=[...DEFAULT_BILLS];
+  try{
+    const r=await fetch(WORKER,{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    data=Object.assign({months:{},history:[],bills:[...DEFAULT_BILLS],_lastMonth:{y:CY,m:CM}},d);
+    if(!data.bills||!data.bills.length)data.bills=[...DEFAULT_BILLS];
     setSS('ok','sincronizado');
     document.getElementById('sync-time').textContent='sync '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
     return true;
-  } catch(e) { setSS('err','sin conexión'); return false; }
+  }catch(e){setSS('err','sin conexión');return false;}
 }
-
-async function remoteWrite() {
+async function remoteWrite(){
   setSS('syncing','guardando...');
-  try {
+  try{
     await fetch(WORKER,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     setSS('ok','guardado');
     document.getElementById('sync-time').textContent='sync '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
-  } catch(e) { setSS('err','error al guardar'); }
+  }catch(e){setSS('err','error al guardar');}
 }
 
 // ── DATA ──────────────────────────────────────────────────────────────────────
@@ -351,22 +423,26 @@ function curkey(){return mkey(CY,CM)}
 function getPaid(){return data.months[curkey()]||{}}
 function getBills(){return data.bills&&data.bills.length?data.bills:[...DEFAULT_BILLS]}
 function getUrgent(){const p=getPaid();return getBills().filter(b=>b.day===TODAY+1&&!p[b.id])}
+function fmtVal(v){if(!v&&v!==0)return '';return '$'+Number(v).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2});}
 
-function checkRollover() {
+function checkRollover(){
   const last=data._lastMonth||{y:CY,m:CM};
-  if(last.y===CY&&last.m===CM) return null;
+  if(last.y===CY&&last.m===CM)return null;
   const prev=data.months[mkey(last.y,last.m)]||{};
   const bills=getBills();
   const pc=bills.filter(b=>prev[b.id]).length;
   data.history=data.history||[];
-  data.history.unshift({year:last.y,month:last.m,paid:pc,total:bills.length,bills:bills.map(b=>({id:b.id,name:b.name,paid:!!prev[b.id]}))});
+  data.history.unshift({
+    year:last.y,month:last.m,paid:pc,total:bills.length,
+    bills:bills.map(b=>({id:b.id,name:b.name,paid:!!prev[b.id],value:prev[b.id]?.value||null}))
+  });
   if(data.history.length>24)data.history.length=24;
   data._lastMonth={y:CY,m:CM};
   return {label:`${MONTHS[last.m]} ${last.y}`,pc,total:bills.length};
 }
 
 // ── RENDER ────────────────────────────────────────────────────────────────────
-function render() {
+function render(){
   const paid=getPaid(), bills=getBills(), urgIds=getUrgent().map(b=>b.id);
   document.getElementById('month-display').textContent=`${MONTHS[CM]} ${CY}`;
   document.getElementById('who-select').value=who;
@@ -377,13 +453,18 @@ function render() {
   const banner=document.getElementById('alert-banner');
   if(urg.length){document.getElementById('alert-text').textContent=`Vence mañana: ${urg.map(b=>b.name).join(', ')}`;banner.classList.add('visible');}
   else banner.classList.remove('visible');
+
   const grid=document.getElementById('cards-grid');
   grid.innerHTML='';
+  const cardColors=['card-c0','card-c1','card-c2','card-c3','card-c4','card-c5','card-c6'];
   [...bills].sort((a,b)=>a.day-b.day).forEach((bill,i)=>{
-    const ip=!!paid[bill.id], iu=urgIds.includes(bill.id), pb=ip&&paid[bill.id]!==true?paid[bill.id]:null;
+    const ip=!!paid[bill.id], iu=urgIds.includes(bill.id);
+    const paidObj=ip?paid[bill.id]:null;
+    const pb=paidObj&&paidObj!==true?paidObj.who||paidObj:null;
+    const val=paidObj&&typeof paidObj==='object'?paidObj.value:null;
     const c=document.createElement('div');
-    const colors=['card-c0','card-c1','card-c2','card-c3','card-c4','card-c5','card-c6'];
-c.className=`card ${colors[i%colors.length]}${ip?' paid':''}${iu&&!ip?' urgent':''}`;c.style.animationDelay=`${i*.05}s`;
+    c.className=`card ${cardColors[i%cardColors.length]}${ip?' paid':''}${iu&&!ip?' urgent':''}`;
+    c.style.animationDelay=`${i*.05}s`;
     c.innerHTML=`
       <div class="card-day">
         <span class="day-badge">día ${String(bill.day).padStart(2,'0')}</span>
@@ -391,40 +472,73 @@ c.className=`card ${colors[i%colors.length]}${ip?' paid':''}${iu&&!ip?' urgent':
         ${pb?`<span class="paid-by">${pb}</span>`:''}
       </div>
       <div class="card-name">${bill.name}</div>
+      <div class="card-value">${val!=null?fmtVal(val):''}</div>
       <div class="card-actions">
         <button class="check-btn" onclick="toggleBill('${bill.id}')">
           <span class="check-circle">${ip?'<svg viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</span>
           ${ip?'pagada':'marcar pagada'}
         </button>
+        ${ip?`<button class="manage-btn" style="font-size:.6rem;padding:.2rem .5rem" onclick="editCurrentValue('${bill.id}')">✏️ valor</button>`:''}
       </div>`;
     grid.appendChild(c);
   });
+
   const hist=data.history||[];
   const hel=document.getElementById('history-list');
   hel.innerHTML=hist.length?hist.map(e=>{
     const bn=e.bills?e.bills.filter(b=>b.paid).map(b=>b.name).join(', ')||'—':'—';
-    return `<div class="history-item" onclick='openMonthDetail(${JSON.stringify(e).replace(/'/g, "&apos;")})' title="Ver detalhes"><div><div class="history-month">${MONTHS[e.month]} ${e.year}</div><div class="history-bills">${bn}</div></div><div class="history-count">${e.paid}/${e.total} →</div></div>`;
+    const totalVal=e.bills?e.bills.filter(b=>b.paid&&b.value!=null).reduce((s,b)=>s+Number(b.value),0):0;
+    const valStr=totalVal>0?`<div class="history-total-val">${fmtVal(totalVal)}</div>`:'';
+    return `<div class="history-item" onclick='openMonthDetail(${JSON.stringify(e).replace(/'/g,"&apos;")})'>
+      <div><div class="history-month">${MONTHS[e.month]} ${e.year}</div><div class="history-bills">${bn}</div></div>
+      <div class="history-meta"><div class="history-count">${e.paid}/${e.total} →</div>${valStr}</div>
+    </div>`;
   }).join(''):'<div class="empty-history">Aún sin historial de meses anteriores.</div>';
 }
 
-// ── ACTIONS ───────────────────────────────────────────────────────────────────
-async function toggleBill(id) {
+// ── TOGGLE BILL (current month) ───────────────────────────────────────────────
+async function toggleBill(id){
   const paid=getPaid();
   if(!data.months[curkey()])data.months[curkey()]={};
-  if(paid[id])delete data.months[curkey()][id];
-  else data.months[curkey()][id]=who;
+  if(paid[id]){
+    delete data.months[curkey()][id];
+    render(); await remoteWrite();
+  } else {
+    // ask for value first
+    pendingValueBillId=id;
+    document.getElementById('v-amount').value='';
+    document.getElementById('value-modal').classList.add('open');
+    setTimeout(()=>document.getElementById('v-amount').focus(),150);
+  }
+}
+
+async function confirmValue(skip){
+  const id=pendingValueBillId;
+  pendingValueBillId=null;
+  document.getElementById('value-modal').classList.remove('open');
+  if(!id)return;
+  if(!data.months[curkey()])data.months[curkey()]={};
+  const raw=document.getElementById('v-amount').value;
+  const val=(skip===null||raw==='')?null:parseFloat(raw);
+  data.months[curkey()][id]={who,value:val};
   render(); await remoteWrite();
 }
 
-document.getElementById('who-select').addEventListener('change',e=>{who=e.target.value;localStorage.setItem('bills_who',who);});
+document.getElementById('v-amount').addEventListener('keydown',e=>{if(e.key==='Enter')confirmValue();});
 
-// ── MANAGE ────────────────────────────────────────────────────────────────────
-function openManage() {
-  renderBillsList();
-  document.getElementById('manage-modal').classList.add('open');
+function editCurrentValue(id){
+  pendingValueBillId=id;
+  const paid=getPaid();
+  const obj=paid[id];
+  const cur=obj&&typeof obj==='object'?obj.value:null;
+  document.getElementById('v-amount').value=cur!=null?cur:'';
+  document.getElementById('value-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('v-amount').focus(),150);
 }
 
-function renderBillsList() {
+// ── MANAGE BILLS ──────────────────────────────────────────────────────────────
+function openManage(){renderBillsList();document.getElementById('manage-modal').classList.add('open');}
+function renderBillsList(){
   const bills=getBills();
   document.getElementById('bills-list').innerHTML=[...bills].sort((a,b)=>a.day-b.day).map(b=>`
     <div class="bill-row">
@@ -436,50 +550,216 @@ function renderBillsList() {
       </div>
     </div>`).join('');
 }
-
-function openBillForm(id) {
+function openBillForm(id){
   editId=id;
-  if(id) {
-    const b=getBills().find(x=>x.id===id);
-    document.getElementById('form-title').textContent='Editar conta';
-    document.getElementById('f-name').value=b.name;
-    document.getElementById('f-day').value=b.day;
-  } else {
-    document.getElementById('form-title').textContent='Nova conta';
-    document.getElementById('f-name').value='';
-    document.getElementById('f-day').value='';
-  }
+  if(id){const b=getBills().find(x=>x.id===id);document.getElementById('form-title').textContent='Editar conta';document.getElementById('f-name').value=b.name;document.getElementById('f-day').value=b.day;}
+  else{document.getElementById('form-title').textContent='Nova conta';document.getElementById('f-name').value='';document.getElementById('f-day').value='';}
   document.getElementById('form-modal').classList.add('open');
   setTimeout(()=>document.getElementById('f-name').focus(),100);
 }
-
-async function saveBill() {
+async function saveBill(){
   const name=document.getElementById('f-name').value.trim();
   const day=parseInt(document.getElementById('f-day').value);
-  if(!name||!day||day<1||day>31){
-    document.getElementById('f-name').style.borderColor='rgba(224,80,80,.5)';
-    setTimeout(()=>document.getElementById('f-name').style.borderColor='',1000);
-    return;
-  }
+  if(!name||!day||day<1||day>31){document.getElementById('f-name').style.borderColor='rgba(224,80,80,.5)';setTimeout(()=>document.getElementById('f-name').style.borderColor='',1000);return;}
   if(!data.bills)data.bills=[...DEFAULT_BILLS];
   if(editId){const i=data.bills.findIndex(b=>b.id===editId);if(i>=0){data.bills[i].name=name;data.bills[i].day=day;}}
   else{data.bills.push({id:name.toLowerCase().replace(/\s+/g,'-')+'-'+Date.now(),name,day});}
   document.getElementById('form-modal').classList.remove('open');
-  renderBillsList(); render(); await remoteWrite();
+  renderBillsList();render();await remoteWrite();
 }
-
-async function deleteBill(id) {
+async function deleteBill(id){
   if(!confirm('Excluir essa conta?'))return;
   data.bills=getBills().filter(b=>b.id!==id);
   Object.keys(data.months).forEach(mk=>{if(data.months[mk])delete data.months[mk][id];});
-  renderBillsList(); render(); await remoteWrite();
+  renderBillsList();render();await remoteWrite();
 }
-
 document.getElementById('f-name').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('f-day').focus();});
 document.getElementById('f-day').addEventListener('keydown',e=>{if(e.key==='Enter')saveBill();});
+document.getElementById('who-select').addEventListener('change',e=>{who=e.target.value;localStorage.setItem('bills_who',who);});
+
+// ── HISTORY DETAIL ────────────────────────────────────────────────────────────
+function openMonthDetail(entry){
+  currentDetailEntry=entry;
+  renderDetailModal();
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function renderDetailModal(){
+  const entry=currentDetailEntry;
+  document.getElementById('detail-title').textContent=MONTHS[entry.month]+' '+entry.year;
+  const pc=(entry.bills||[]).filter(b=>b.paid).length;
+  const totalVal=(entry.bills||[]).filter(b=>b.paid&&b.value!=null).reduce((s,b)=>s+Number(b.value),0);
+  const valStr=totalVal>0?' · '+fmtVal(totalVal):'';
+  document.getElementById('detail-subtitle').textContent=pc+' de '+entry.total+' pagas'+valStr;
+
+  const paid=(entry.bills||[]).filter(b=>b.paid);
+  const unpaid=(entry.bills||[]).filter(b=>!b.paid);
+  let html='';
+
+  if(paid.length){
+    html+='<div class="detail-section-label">✅ Pagas</div>';
+    paid.forEach(b=>{
+      html+=`<div class="detail-bill-row paid-row" onclick="toggleHistoryBill('${b.id}')">
+        <span class="detail-bill-icon">✅</span>
+        <span class="detail-bill-name">${b.name}</span>
+        <span class="detail-bill-value" onclick="event.stopPropagation();editHistoryValue('${b.id}')">${b.value!=null?fmtVal(b.value):'+ valor'}</span>
+      </div>`;
+    });
+  }
+  if(unpaid.length){
+    html+='<div class="detail-section-label">❌ Não pagas — clique para marcar</div>';
+    unpaid.forEach(b=>{
+      html+=`<div class="detail-bill-row unpaid-row" onclick="toggleHistoryBill('${b.id}')">
+        <span class="detail-bill-icon">❌</span>
+        <span class="detail-bill-name">${b.name}</span>
+        <span class="detail-bill-hint">clique para marcar</span>
+      </div>`;
+    });
+  }
+  if(!paid.length&&!unpaid.length)html='<div class="empty-history">Sem detalhes disponíveis.</div>';
+  document.getElementById('detail-body').innerHTML=html;
+}
+
+async function toggleHistoryBill(billId){
+  const entry=currentDetailEntry;
+  const mk=mkey(entry.year,entry.month);
+  if(!data.months[mk])data.months[mk]={};
+  const bill=(entry.bills||[]).find(b=>b.id===billId);
+  if(!bill)return;
+  if(bill.paid){
+    delete data.months[mk][billId];
+    bill.paid=false; bill.value=null;
+  } else {
+    // ask value
+    pendingValueBillId='__history__'+billId;
+    document.getElementById('v-amount').value='';
+    document.getElementById('value-modal').classList.add('open');
+    setTimeout(()=>document.getElementById('v-amount').focus(),150);
+    // override confirmValue for history context
+    window._historyBillId=billId;
+    return;
+  }
+  entry.paid=(entry.bills||[]).filter(b=>b.paid).length;
+  const histIdx=data.history.findIndex(h=>h.year===entry.year&&h.month===entry.month);
+  if(histIdx>=0)data.history[histIdx]=entry;
+  renderDetailModal();render();await remoteWrite();
+}
+
+function editHistoryValue(billId){
+  const entry=currentDetailEntry;
+  const bill=(entry.bills||[]).find(b=>b.id===billId);
+  pendingValueBillId='__history__'+billId;
+  window._historyBillId=billId;
+  document.getElementById('v-amount').value=bill&&bill.value!=null?bill.value:'';
+  document.getElementById('value-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('v-amount').focus(),150);
+}
+
+// override confirmValue to handle history bills
+const _origConfirmValue = window.confirmValue;
+window.confirmValue = async function(skip){
+  const id=pendingValueBillId;
+  if(id&&id.startsWith('__history__')){
+    pendingValueBillId=null;
+    document.getElementById('value-modal').classList.remove('open');
+    const billId=window._historyBillId;
+    const entry=currentDetailEntry;
+    const mk=mkey(entry.year,entry.month);
+    if(!data.months[mk])data.months[mk]={};
+    const raw=document.getElementById('v-amount').value;
+    const val=(skip===null||raw==='')?null:parseFloat(raw);
+    const bill=(entry.bills||[]).find(b=>b.id===billId);
+    if(bill){bill.paid=true;bill.value=val;}
+    data.months[mk][billId]={who,value:val};
+    entry.paid=(entry.bills||[]).filter(b=>b.paid).length;
+    const histIdx=data.history.findIndex(h=>h.year===entry.year&&h.month===entry.month);
+    if(histIdx>=0)data.history[histIdx]=entry;
+    renderDetailModal();render();await remoteWrite();
+    return;
+  }
+  // normal flow
+  pendingValueBillId=null;
+  document.getElementById('value-modal').classList.remove('open');
+  if(!id)return;
+  if(!data.months[curkey()])data.months[curkey()]={};
+  const raw=document.getElementById('v-amount').value;
+  const val=(skip===null||raw==='')?null:parseFloat(raw);
+  data.months[curkey()][id]={who,value:val};
+  render();await remoteWrite();
+};
+
+// ── CHART ─────────────────────────────────────────────────────────────────────
+function openChart(){
+  document.getElementById('chart-modal').classList.add('open');
+  setTimeout(()=>drawChart(chartPeriod),100);
+}
+
+function setChartPeriod(n,btn){
+  chartPeriod=n;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  drawChart(n);
+}
+
+function drawChart(months){
+  const hist=[...data.history].reverse().slice(-months);
+  if(!hist.length)return;
+
+  const labels=hist.map(e=>MONTHS[e.month].slice(0,3)+' '+String(e.year).slice(2));
+
+  // Collect all bill IDs that appear in the selected period
+  const billMap={};
+  hist.forEach(e=>{
+    (e.bills||[]).forEach(b=>{
+      if(!billMap[b.id])billMap[b.id]=b.name;
+    });
+  });
+
+  const billIds=Object.keys(billMap);
+  const datasets=billIds.map((id,i)=>({
+    label:billMap[id],
+    data:hist.map(e=>{
+      const b=(e.bills||[]).find(x=>x.id===id);
+      return b&&b.paid&&b.value!=null?Number(b.value):null;
+    }),
+    borderColor:COLORS[i%COLORS.length],
+    backgroundColor:COLORS[i%COLORS.length]+'33',
+    tension:.4,
+    spanGaps:true,
+    pointRadius:5,
+    pointHoverRadius:7,
+  }));
+
+  const ctx=document.getElementById('evolution-chart').getContext('2d');
+  if(chartInstance)chartInstance.destroy();
+  chartInstance=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:'rgba(232,228,216,.6)',font:{family:'Space Mono',size:11}}},
+        tooltip:{
+          backgroundColor:'#111118',
+          borderColor:'rgba(232,228,216,.1)',
+          borderWidth:1,
+          titleColor:'#e8e4d8',
+          bodyColor:'rgba(232,228,216,.6)',
+          callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y!=null?'$'+ctx.parsed.y.toLocaleString('es-AR'):'—'}`}
+        }
+      },
+      scales:{
+        x:{ticks:{color:'rgba(232,228,216,.35)',font:{family:'Space Mono',size:10}},grid:{color:'rgba(232,228,216,.05)'}},
+        y:{ticks:{color:'rgba(232,228,216,.35)',font:{family:'Space Mono',size:10},callback:v=>'$'+v.toLocaleString('es-AR')},grid:{color:'rgba(232,228,216,.05)'}}
+      }
+    }
+  });
+}
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
-async function init() {
+async function init(){
   who=localStorage.getItem('bills_who')||'João';
   const ok=await remoteRead();
   if(!ok){render();return;}
@@ -494,102 +774,6 @@ async function init() {
 }
 
 checkAuth();
-
-let currentDetailEntry = null;
-
-function openMonthDetail(entry) {
-  currentDetailEntry = entry;
-  renderDetailModal();
-  document.getElementById('detail-modal').classList.add('open');
-}
-
-function renderDetailModal() {
-  const entry = currentDetailEntry;
-  const MONTHS_LOCAL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  document.getElementById('detail-title').textContent = MONTHS_LOCAL[entry.month] + ' ' + entry.year;
-
-  const paidCount = (entry.bills || []).filter(b => b.paid).length;
-  document.getElementById('detail-subtitle').textContent = paidCount + ' de ' + entry.total + ' contas pagas';
-
-  const paid = (entry.bills || []).filter(b => b.paid);
-  const unpaid = (entry.bills || []).filter(b => !b.paid);
-
-  let html = '';
-
-  if (paid.length) {
-    html += '<div class="detail-section-label">✅ Pagas</div>';
-    paid.forEach(b => {
-      html += `<div class="detail-bill-row paid-row" style="cursor:pointer" onclick="toggleHistoryBill('${b.id}')" title="Clique para desmarcar">
-        <span class="detail-bill-icon">✅</span>
-        <span class="detail-bill-name">${b.name}</span>
-        <span class="detail-bill-who" style="font-size:.62rem;color:rgba(232,228,216,.25)">clique para desmarcar</span>
-      </div>`;
-    });
-  }
-
-  if (unpaid.length) {
-    html += '<div class="detail-section-label">❌ Não pagas — clique para marcar como paga</div>';
-    unpaid.forEach(b => {
-      html += `<div class="detail-bill-row unpaid-row" style="cursor:pointer" onclick="toggleHistoryBill('${b.id}')" title="Marcar como paga">
-        <span class="detail-bill-icon">❌</span>
-        <span class="detail-bill-name">${b.name}</span>
-        <span class="detail-bill-who" style="font-size:.62rem;color:rgba(232,228,216,.25)">clique para marcar</span>
-      </div>`;
-    });
-  }
-
-  if (!paid.length && !unpaid.length) {
-    html = '<div class="empty-history">Sem detalhes disponíveis para este mês.</div>';
-  }
-
-  document.getElementById('detail-body').innerHTML = html;
-}
-
-async function toggleHistoryBill(billId) {
-  const entry = currentDetailEntry;
-  const mk = mkey(entry.year, entry.month);
-
-  // Ensure the month exists in data.months
-  if (!data.months[mk]) data.months[mk] = {};
-
-  const bill = (entry.bills || []).find(b => b.id === billId);
-  if (!bill) return;
-
-  if (bill.paid) {
-    // unmark
-    delete data.months[mk][billId];
-    bill.paid = false;
-  } else {
-    // mark as paid
-    data.months[mk][billId] = who;
-    bill.paid = true;
-  }
-
-  // Update history entry counts
-  entry.paid = (entry.bills || []).filter(b => b.paid).length;
-
-  // Sync history back into data.history
-  const histIdx = data.history.findIndex(h => h.year === entry.year && h.month === entry.month);
-  if (histIdx >= 0) data.history[histIdx] = entry;
-
-  renderDetailModal();
-  render();
-  await remoteWrite();
-}
-
 </script>
-
-<!-- MONTH DETAIL MODAL -->
-<div class="modal-overlay" id="detail-modal">
-  <div class="modal month-detail-modal" style="max-width:440px">
-    <h2 id="detail-title"></h2>
-    <div class="month-detail-subtitle" id="detail-subtitle"></div>
-    <div id="detail-body"></div>
-    <div class="modal-btn-row">
-      <button class="btn btn-ghost" onclick="document.getElementById('detail-modal').classList.remove('open')">Fechar</button>
-    </div>
-  </div>
-</div>
-
 </body>
 </html>
