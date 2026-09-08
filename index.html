@@ -296,7 +296,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
     <p style="font-size:.82rem;color:rgba(232,228,216,.4);margin-bottom:1.25rem">Registre o valor pago. Pode deixar em branco.</p>
     <div class="form-group">
       <label class="form-label">Valor (ex: 23000)</label>
-      <input class="form-input" id="v-amount" type="text" inputmode="numeric" placeholder="0" oninput="fmtValueModal(this)" onblur="fmtValueModalBlur(this)">
+      <input class="form-input" id="v-amount" type="number" min="0" placeholder="ex: 500000">
     </div>
     <div class="modal-btn-row">
       <button class="btn btn-ghost" onclick="confirmValue(null)">Pular</button>
@@ -518,13 +518,8 @@ async function toggleBill(id){
   }
 }
 
-function fmtValueModal(el){ /* type freely */ }
-
-function fmtValueModalBlur(el){
-  const n=parseArgVal(el.value);
-  if(n===null){el.value='';return;}
-  el.value=Math.round(n).toLocaleString('es-AR');
-}
+function fmtValueModal(el){}
+function fmtValueModalBlur(el){}
 
 async function confirmValue(skip){
   const id=pendingValueBillId;
@@ -538,7 +533,7 @@ async function confirmValue(skip){
   render(); await remoteWrite();
 }
 
-document.getElementById('v-amount').addEventListener('keydown',e=>{if(e.key==='Enter'){fmtValueModalBlur(e.target);confirmValue();}});
+document.getElementById('v-amount').addEventListener('keydown',e=>{if(e.key==='Enter')confirmValue();});
 
 function editCurrentValue(id){
   pendingValueBillId=id;
@@ -620,8 +615,8 @@ function renderDetailModal(openInlineFor){
         <span class="detail-bill-value" onclick="event.stopPropagation();openInlineValue('${b.id}')">${b.value!=null?fmtVal(b.value):'+ valor'}</span>
       </div>
       ${showInline?`<div class="inline-value-form" id="inline-form-${b.id}">
-        <input class="inline-value-input" id="inline-input-${b.id}" type="text" inputmode="numeric" placeholder="0" value="${b.value!=null?b.value:''}" oninput="fmtInlineInput(this)" onblur="fmtInlineBlur(this)" onkeydown="if(event.key==='Enter'){fmtInlineBlur(this);saveInlineValue('${b.id}')}if(event.key==='Escape')closeInlineValue()">
-        <button class="inline-value-save" onclick="fmtInlineBlur(document.getElementById('inline-input-${b.id}'));saveInlineValue('${b.id}')">OK</button>
+        <input class="inline-value-input" id="inline-input-${b.id}" type="number" min="0" placeholder="ex: 500000" value="${b.value!=null?b.value:''}" onkeydown="if(event.key==='Enter')saveInlineValue('${b.id}');if(event.key==='Escape')closeInlineValue()">
+        <button class="inline-value-save" onclick="saveInlineValue('${b.id}')">OK</button>
         <button class="inline-value-cancel" onclick="closeInlineValue()">✕</button>
       </div>`:''}`;
     });
@@ -645,32 +640,12 @@ function renderDetailModal(openInlineFor){
 }
 
 function parseArgVal(str){
-  // Accept: 500000 / 500.000 / 500,000 / 1.500.000
   if(!str||str.trim()==='')return null;
-  const s=str.trim();
-  // If has comma, treat as decimal separator (e.g. 500,50)
-  // If only dots used as thousand separators (e.g. 500.000 or 1.500.000)
-  const dotCount=(s.match(/\./g)||[]).length;
-  const commaCount=(s.match(/,/g)||[]).length;
-  let clean;
-  if(commaCount===1&&dotCount===0){
-    // 500,50 -> decimal
-    clean=s.replace(',','.');
-  } else {
-    // remove dots (thousand seps), remove commas
-    clean=s.replace(/\./g,'').replace(/,/g,'');
-  }
-  const n=parseFloat(clean);
+  const n=parseFloat(str.trim());
   return isNaN(n)?null:n;
 }
-
-function fmtInlineInput(el){ /* type freely */ }
-
-function fmtInlineBlur(el){
-  const n=parseArgVal(el.value);
-  if(n===null){el.value='';return;}
-  el.value=Math.round(n).toLocaleString('es-AR');
-}
+function fmtInlineInput(el){}
+function fmtInlineBlur(el){}
 
 function openInlineValue(billId){
   renderDetailModal(billId);
