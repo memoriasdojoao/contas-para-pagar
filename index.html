@@ -296,7 +296,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
     <p style="font-size:.82rem;color:rgba(232,228,216,.4);margin-bottom:1.25rem">Registre o valor pago. Pode deixar em branco.</p>
     <div class="form-group">
       <label class="form-label">Valor (ex: 23000)</label>
-      <input class="form-input" id="v-amount" type="text" inputmode="numeric" placeholder="0" oninput="fmtValueModal(this)">
+      <input class="form-input" id="v-amount" type="text" inputmode="numeric" placeholder="0" oninput="fmtValueModal(this)" onblur="fmtValueModalBlur(this)">
     </div>
     <div class="modal-btn-row">
       <button class="btn btn-ghost" onclick="confirmValue(null)">Pular</button>
@@ -519,9 +519,13 @@ async function toggleBill(id){
 }
 
 function fmtValueModal(el){
-  const clean=el.value.replace(/[.\s]/g,'').replace(',','.');
+  el.dataset.raw=el.value;
+}
+
+function fmtValueModalBlur(el){
+  const clean=el.value.replace(/\./g,'').replace(',','.');
   const num=parseFloat(clean);
-  if(isNaN(num)||el.value===''){el.dataset.raw='';el.value='';return;}
+  if(isNaN(num)||el.value.trim()===''){el.dataset.raw='';el.value='';return;}
   el.dataset.raw=String(Math.round(num));
   el.value=Math.round(num).toLocaleString('es-AR');
 }
@@ -533,13 +537,14 @@ async function confirmValue(skip){
   if(!id)return;
   if(!data.months[curkey()])data.months[curkey()]={};
   const el=document.getElementById('v-amount');
-  const raw=el.dataset.raw!==undefined&&el.dataset.raw!==''?el.dataset.raw:el.value.replace(/[.\s]/g,'').replace(',','.');
-  const val=(skip===null||raw===''||isNaN(parseFloat(raw)))?null:parseFloat(raw);
+  const rawStr=el.dataset.raw!==undefined&&el.dataset.raw!==''?el.dataset.raw:el.value;
+  const clean=rawStr.replace(/\./g,'').replace(',','.');
+  const val=(skip===null||clean===''||isNaN(parseFloat(clean)))?null:parseFloat(clean);
   data.months[curkey()][id]={who,value:val};
   render(); await remoteWrite();
 }
 
-document.getElementById('v-amount').addEventListener('keydown',e=>{if(e.key==='Enter')confirmValue();});
+document.getElementById('v-amount').addEventListener('keydown',e=>{if(e.key==='Enter'){fmtValueModalBlur(e.target);confirmValue();}});
 
 function editCurrentValue(id){
   pendingValueBillId=id;
@@ -621,7 +626,7 @@ function renderDetailModal(openInlineFor){
         <span class="detail-bill-value" onclick="event.stopPropagation();openInlineValue('${b.id}')">${b.value!=null?fmtVal(b.value):'+ valor'}</span>
       </div>
       ${showInline?`<div class="inline-value-form" id="inline-form-${b.id}">
-        <input class="inline-value-input" id="inline-input-${b.id}" type="text" inputmode="numeric" placeholder="0" value="${b.value!=null?b.value:''}" oninput="fmtInlineInput(this)" onkeydown="if(event.key==='Enter')saveInlineValue('${b.id}');if(event.key==='Escape')closeInlineValue()">
+        <input class="inline-value-input" id="inline-input-${b.id}" type="text" inputmode="numeric" placeholder="0" value="${b.value!=null?b.value:''}" oninput="fmtInlineInput(this)" onblur="fmtInlineBlur(this)" onkeydown="if(event.key==='Enter'){fmtInlineBlur(this);saveInlineValue('${b.id}')}if(event.key==='Escape')closeInlineValue()">
         <button class="inline-value-save" onclick="saveInlineValue('${b.id}')">OK</button>
         <button class="inline-value-cancel" onclick="closeInlineValue()">✕</button>
       </div>`:''}`;
@@ -646,9 +651,14 @@ function renderDetailModal(openInlineFor){
 }
 
 function fmtInlineInput(el){
-  const clean=el.value.replace(/[.\s]/g,'').replace(',','.');
+  // only store raw while typing, don't reformat mid-input
+  el.dataset.raw=el.value;
+}
+
+function fmtInlineBlur(el){
+  const clean=el.value.replace(/\./g,'').replace(',','.');
   const num=parseFloat(clean);
-  if(isNaN(num)||el.value===''){el.dataset.raw='';el.value='';return;}
+  if(isNaN(num)||el.value.trim()===''){el.dataset.raw='';el.value='';return;}
   el.dataset.raw=String(Math.round(num));
   el.value=Math.round(num).toLocaleString('es-AR');
 }
@@ -664,8 +674,9 @@ function closeInlineValue(){
 async function saveInlineValue(billId){
   const inp=document.getElementById('inline-input-'+billId);
   if(!inp)return;
-  const raw=inp.dataset.raw!==undefined&&inp.dataset.raw!==''?inp.dataset.raw:inp.value.replace(/[.\s]/g,'').replace(',','.');
-  const val=raw===''||isNaN(parseFloat(raw))?null:parseFloat(raw);
+  const rawStr=inp.dataset.raw!==undefined&&inp.dataset.raw!==''?inp.dataset.raw:inp.value;
+  const clean=rawStr.replace(/\./g,'').replace(',','.');
+  const val=clean===''||isNaN(parseFloat(clean))?null:parseFloat(clean);
   const entry=currentDetailEntry;
   const mk=mkey(entry.year,entry.month);
   if(!data.months[mk])data.months[mk]={};
