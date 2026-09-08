@@ -519,10 +519,11 @@ async function toggleBill(id){
 }
 
 function fmtValueModal(el){
-  const raw=el.value.replace(/\D/g,'');
-  el.dataset.raw=raw;
-  if(raw===''){el.value='';return;}
-  el.value=Number(raw).toLocaleString('es-AR');
+  const clean=el.value.replace(/[.\s]/g,'').replace(',','.');
+  const num=parseFloat(clean);
+  if(isNaN(num)||el.value===''){el.dataset.raw='';el.value='';return;}
+  el.dataset.raw=String(Math.round(num));
+  el.value=Math.round(num).toLocaleString('es-AR');
 }
 
 async function confirmValue(skip){
@@ -532,8 +533,8 @@ async function confirmValue(skip){
   if(!id)return;
   if(!data.months[curkey()])data.months[curkey()]={};
   const el=document.getElementById('v-amount');
-  const raw=el.dataset.raw!==undefined?el.dataset.raw:el.value.replace(/\D/g,'');
-  const val=(skip===null||raw==='')?null:parseFloat(raw);
+  const raw=el.dataset.raw!==undefined&&el.dataset.raw!==''?el.dataset.raw:el.value.replace(/[.\s]/g,'').replace(',','.');
+  const val=(skip===null||raw===''||isNaN(parseFloat(raw)))?null:parseFloat(raw);
   data.months[curkey()][id]={who,value:val};
   render(); await remoteWrite();
 }
@@ -645,10 +646,11 @@ function renderDetailModal(openInlineFor){
 }
 
 function fmtInlineInput(el){
-  const raw=el.value.replace(/\D/g,'');
-  el.dataset.raw=raw;
-  if(raw===''){el.value='';return;}
-  el.value=Number(raw).toLocaleString('es-AR');
+  const clean=el.value.replace(/[.\s]/g,'').replace(',','.');
+  const num=parseFloat(clean);
+  if(isNaN(num)||el.value===''){el.dataset.raw='';el.value='';return;}
+  el.dataset.raw=String(Math.round(num));
+  el.value=Math.round(num).toLocaleString('es-AR');
 }
 
 function openInlineValue(billId){
@@ -662,8 +664,8 @@ function closeInlineValue(){
 async function saveInlineValue(billId){
   const inp=document.getElementById('inline-input-'+billId);
   if(!inp)return;
-  const raw=inp.dataset.raw!==undefined?inp.dataset.raw:inp.value.replace(/\D/g,'');
-  const val=raw===''?null:parseFloat(raw);
+  const raw=inp.dataset.raw!==undefined&&inp.dataset.raw!==''?inp.dataset.raw:inp.value.replace(/[.\s]/g,'').replace(',','.');
+  const val=raw===''||isNaN(parseFloat(raw))?null:parseFloat(raw);
   const entry=currentDetailEntry;
   const mk=mkey(entry.year,entry.month);
   if(!data.months[mk])data.months[mk]={};
