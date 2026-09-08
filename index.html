@@ -152,6 +152,12 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
 .detail-bill-hint{font-size:.6rem;color:rgba(232,228,216,.25);font-family:'Space Mono',monospace}
 .detail-section-label{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,228,216,.25);margin:.75rem 0 .4rem}
 /* VALUE INPUT */
+.inline-value-form{display:flex;align-items:center;gap:.5rem;margin-top:.4rem;padding:.4rem .6rem;background:rgba(200,240,96,.08);border:1px solid rgba(200,240,96,.25);border-radius:8px;animation:fadeUp .15s ease}
+.inline-value-input{background:transparent;border:none;color:#c8f060;font-family:'Space Mono',monospace;font-size:.85rem;font-weight:700;width:110px;outline:none;letter-spacing:.02em}
+.inline-value-input::placeholder{color:rgba(200,240,96,.3)}
+.inline-value-save{background:#c8f060;color:#0a0a0f;border:none;border-radius:5px;padding:.25rem .6rem;font-family:'Syne',sans-serif;font-size:.68rem;font-weight:700;cursor:pointer;letter-spacing:.05em;text-transform:uppercase}
+.inline-value-cancel{background:none;border:none;color:rgba(232,228,216,.3);font-size:.8rem;cursor:pointer;padding:.2rem}
+/* VALUE INPUT */
 .value-input-wrap{display:flex;align-items:center;gap:.4rem;background:rgba(232,228,216,.05);border:1px solid rgba(200,240,96,.3);border-radius:6px;padding:.3rem .5rem}
 .value-input-wrap input{background:transparent;border:none;color:#c8f060;font-family:'Space Mono',monospace;font-size:.8rem;width:90px;outline:none}
 .value-input-wrap span{color:rgba(232,228,216,.4);font-size:.75rem}
@@ -290,7 +296,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;margin-
     <p style="font-size:.82rem;color:rgba(232,228,216,.4);margin-bottom:1.25rem">Registre o valor pago. Pode deixar em branco.</p>
     <div class="form-group">
       <label class="form-label">Valor (ex: 23000)</label>
-      <input class="form-input" id="v-amount" type="number" min="0" step="0.01" placeholder="0.00">
+      <input class="form-input" id="v-amount" type="text" inputmode="numeric" placeholder="0" oninput="fmtValueModal(this)">
     </div>
     <div class="modal-btn-row">
       <button class="btn btn-ghost" onclick="confirmValue(null)">Pular</button>
@@ -512,13 +518,21 @@ async function toggleBill(id){
   }
 }
 
+function fmtValueModal(el){
+  const raw=el.value.replace(/\D/g,'');
+  el.dataset.raw=raw;
+  if(raw===''){el.value='';return;}
+  el.value=Number(raw).toLocaleString('es-AR');
+}
+
 async function confirmValue(skip){
   const id=pendingValueBillId;
   pendingValueBillId=null;
   document.getElementById('value-modal').classList.remove('open');
   if(!id)return;
   if(!data.months[curkey()])data.months[curkey()]={};
-  const raw=document.getElementById('v-amount').value;
+  const el=document.getElementById('v-amount');
+  const raw=el.dataset.raw!==undefined?el.dataset.raw:el.value.replace(/\D/g,'');
   const val=(skip===null||raw==='')?null:parseFloat(raw);
   data.months[curkey()][id]={who,value:val};
   render(); await remoteWrite();
@@ -584,7 +598,7 @@ function openMonthDetail(entry){
   document.getElementById('detail-modal').classList.add('open');
 }
 
-function renderDetailModal(){
+function renderDetailModal(openInlineFor){
   const entry=currentDetailEntry;
   document.getElementById('detail-title').textContent=MONTHS[entry.month]+' '+entry.year;
   const pc=(entry.bills||[]).filter(b=>b.paid).length;
@@ -599,11 +613,17 @@ function renderDetailModal(){
   if(paid.length){
     html+='<div class="detail-section-label">✅ Pagas</div>';
     paid.forEach(b=>{
-      html+=`<div class="detail-bill-row paid-row" onclick="toggleHistoryBill('${b.id}')">
+      const showInline = openInlineFor===b.id;
+      html+=`<div class="detail-bill-row paid-row" id="drow-${b.id}" onclick="toggleHistoryBill('${b.id}')">
         <span class="detail-bill-icon">✅</span>
         <span class="detail-bill-name">${b.name}</span>
-        <span class="detail-bill-value" onclick="event.stopPropagation();editHistoryValue('${b.id}')">${b.value!=null?fmtVal(b.value):'+ valor'}</span>
-      </div>`;
+        <span class="detail-bill-value" onclick="event.stopPropagation();openInlineValue('${b.id}')">${b.value!=null?fmtVal(b.value):'+ valor'}</span>
+      </div>
+      ${showInline?`<div class="inline-value-form" id="inline-form-${b.id}">
+        <input class="inline-value-input" id="inline-input-${b.id}" type="text" inputmode="numeric" placeholder="0" value="${b.value!=null?b.value:''}" oninput="fmtInlineInput(this)" onkeydown="if(event.key==='Enter')saveInlineValue('${b.id}');if(event.key==='Escape')closeInlineValue()">
+        <button class="inline-value-save" onclick="saveInlineValue('${b.id}')">OK</button>
+        <button class="inline-value-cancel" onclick="closeInlineValue()">✕</button>
+      </div>`:''}`;
     });
   }
   if(unpaid.length){
@@ -618,6 +638,45 @@ function renderDetailModal(){
   }
   if(!paid.length&&!unpaid.length)html='<div class="empty-history">Sem detalhes disponíveis.</div>';
   document.getElementById('detail-body').innerHTML=html;
+  if(openInlineFor){
+    const inp=document.getElementById('inline-input-'+openInlineFor);
+    if(inp){inp.focus();inp.select();}
+  }
+}
+
+function fmtInlineInput(el){
+  const raw=el.value.replace(/\D/g,'');
+  el.dataset.raw=raw;
+  if(raw===''){el.value='';return;}
+  el.value=Number(raw).toLocaleString('es-AR');
+}
+
+function openInlineValue(billId){
+  renderDetailModal(billId);
+}
+
+function closeInlineValue(){
+  renderDetailModal();
+}
+
+async function saveInlineValue(billId){
+  const inp=document.getElementById('inline-input-'+billId);
+  if(!inp)return;
+  const raw=inp.dataset.raw!==undefined?inp.dataset.raw:inp.value.replace(/\D/g,'');
+  const val=raw===''?null:parseFloat(raw);
+  const entry=currentDetailEntry;
+  const mk=mkey(entry.year,entry.month);
+  if(!data.months[mk])data.months[mk]={};
+  const bill=(entry.bills||[]).find(b=>b.id===billId);
+  if(bill)bill.value=val;
+  if(data.months[mk][billId]&&typeof data.months[mk][billId]==='object'){
+    data.months[mk][billId].value=val;
+  } else {
+    data.months[mk][billId]={who,value:val};
+  }
+  const histIdx=data.history.findIndex(h=>h.year===entry.year&&h.month===entry.month);
+  if(histIdx>=0)data.history[histIdx]=entry;
+  renderDetailModal();render();await remoteWrite();
 }
 
 async function toggleHistoryBill(billId){
@@ -646,13 +705,7 @@ async function toggleHistoryBill(billId){
 }
 
 function editHistoryValue(billId){
-  const entry=currentDetailEntry;
-  const bill=(entry.bills||[]).find(b=>b.id===billId);
-  pendingValueBillId='__history__'+billId;
-  window._historyBillId=billId;
-  document.getElementById('v-amount').value=bill&&bill.value!=null?bill.value:'';
-  document.getElementById('value-modal').classList.add('open');
-  setTimeout(()=>document.getElementById('v-amount').focus(),150);
+  openInlineValue(billId);
 }
 
 // override confirmValue to handle history bills
