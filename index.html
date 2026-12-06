@@ -96,7 +96,7 @@ h1,h2,p{margin:0}
 
 /* app */
 .app{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 48px)}
-.topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.topbar{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
 .top-actions{display:flex;gap:8px}
 .seg{display:inline-flex;background:var(--field);border-radius:13px;padding:3px}
 .seg button{border:0;background:transparent;color:var(--text2);padding:0 16px;min-height:38px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
@@ -124,6 +124,9 @@ h1,h2,p{margin:0}
 .empty{padding:28px;text-align:center;color:var(--text2);grid-column:1/-1;display:grid;gap:12px;justify-items:center}
 .card{padding:16px 16px 14px 20px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.card{transition:opacity .2s,filter .2s}
+.card.paid{opacity:.5;filter:saturate(.55)}
+.card.paid:hover,.card.paid:focus-within,.card.paid:active{opacity:.92;filter:none}
 .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--text2);font-weight:600}
 .chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--field);color:var(--text2);white-space:nowrap}
 .chip.good{background:var(--good-bg);color:var(--good)}
@@ -221,10 +224,6 @@ h1,h2,p{margin:0}
 
 <main class="app" id="app" hidden>
   <div class="topbar">
-    <div class="seg" id="who-seg" role="group" aria-label="Quem está marcando">
-      <button data-act="who" data-id="João">João</button>
-      <button data-act="who" data-id="Namorada">Namorada</button>
-    </div>
     <div class="top-actions">
       <button class="btn" data-act="chart">📈 Evolução</button>
       <button class="btn" data-act="manage">⚙︎ Contas</button>
@@ -399,8 +398,7 @@ function rollover(d){
 
 let data=normalize({});
 let loaded=false,loadError=false;
-let who='João';
-try{who=localStorage.getItem('bills_who')||'João';}catch(e){}
+const who='';
 let pending=0,mutV=0;
 
 /* ---------- rede ---------- */
@@ -517,7 +515,6 @@ function renderAll(){
 function renderMain(){
   const p=nowParts(),mk=mkey(p.y,p.m);
   $('month-title').textContent=MONTHS[p.m]+' '+p.y;
-  document.querySelectorAll('#who-seg button').forEach(b=>b.classList.toggle('on',b.dataset.id===who));
   if(!loaded){
     $('cards').innerHTML='<div class="empty glass">'+(loadError?'Não foi possível carregar os dados.<button class="btn primary" data-act="retry">Tentar de novo</button>':'Carregando…')+'</div>';
     $('banner').innerHTML='';$('history').innerHTML='';
@@ -541,7 +538,7 @@ function renderMain(){
   $('cards').innerHTML=bills.map(b=>{
     const e=paid[b.id],due=dueDay(b,p.dim);
     let chip;
-    if(e)chip='<span class="chip good">Paga'+(e.who?' · '+esc(e.who):'')+'</span>';
+    if(e)chip='<span class="chip good">Paga</span>';
     else if(due<p.d)chip='<span class="chip bad">Atrasada</span>';
     else if(due===p.d)chip='<span class="chip warn">Vence hoje</span>';
     else if(due===p.d+1)chip='<span class="chip warn">Vence amanhã</span>';
@@ -600,7 +597,7 @@ function renderDetail(forceRows){
   if(!forceRows&&ae&&ae.matches&&ae.matches('#d-list input'))return;
   $('d-list').innerHTML=s.list.map(b=>{
     const e=mm[b.id],id=esc(b.id);
-    const sub=e?('Paga'+(e.who?' por '+esc(e.who):'')):'Não paga';
+    const sub=e?'Paga':'Não paga';
     const money=e?'<label class="money"><span>$</span><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-id="'+id+'" placeholder="valor" value="'+(e.value==null?'':esc(String(e.value)))+'"></label>':'';
     return '<div class="drow '+(e?'paid':'unpaid')+'"><button class="tick" data-act="dtoggle" data-id="'+id+'" aria-label="Marcar como paga">'+TICK+'</button><div class="drow-main"><div class="drow-name">'+esc(b.name)+'</div><div class="drow-sub">'+(b.day?'Dia '+b.day+' · ':'')+sub+'</div></div>'+money+'</div>';
   }).join('');
@@ -728,7 +725,6 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 function effectiveTheme(){return document.documentElement.dataset.theme||((window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');}
 function updateThemeBtn(){$('theme-btn').textContent=effectiveTheme()==='dark'?'☀️':'🌙';}
 function toggleTheme(){const t=effectiveTheme()==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('bills_theme',t);}catch(e){}updateThemeBtn();}
-function setWho(n){who=n;try{localStorage.setItem('bills_who',n);}catch(e){}renderMain();}
 
 /* ---------- senha ---------- */
 let lockInput='';
@@ -761,7 +757,6 @@ document.addEventListener('click',e=>{
     case 'key':lockKey(id);break;
     case 'lock-back':lockInput=lockInput.slice(0,-1);updateDots();break;
     case 'lock-clear':lockInput='';updateDots();break;
-    case 'who':setWho(id);break;
     case 'chart':openModal('chart');renderChart();break;
     case 'manage':renderManage();openModal('manage');break;
     case 'theme':toggleTheme();break;
