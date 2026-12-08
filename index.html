@@ -21,7 +21,7 @@
   --text:#121722;--text2:#475166;--text3:#667085;
   --glass:rgba(255,255,255,.66);--glass2:rgba(255,255,255,.9);
   --stroke:rgba(255,255,255,.9);--line:rgba(18,23,34,.12);
-  --panel:#ffffff;--field:rgba(18,23,34,.06);--ring:rgba(37,99,235,.25);
+  --panel:#ffffff;--card-on:#ffffff;--field:rgba(18,23,34,.06);--ring:rgba(37,99,235,.25);
   --shadow:0 10px 30px rgba(30,50,90,.10),0 1px 2px rgba(30,50,90,.06);
   --accent:#2563eb;--on-accent:#ffffff;
   --good:#15803d;--good-bg:rgba(22,163,74,.13);
@@ -36,7 +36,7 @@
     --text:#f3f5f8;--text2:#c3cad6;--text3:#9aa4b5;
     --glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);
     --stroke:rgba(255,255,255,.14);--line:rgba(255,255,255,.14);
-    --panel:#181d28;--field:rgba(255,255,255,.07);--ring:rgba(110,160,255,.35);
+    --panel:#181d28;--card-on:#242c3d;--field:rgba(255,255,255,.07);--ring:rgba(110,160,255,.35);
     --shadow:0 10px 30px rgba(0,0,0,.35);
     --accent:#6ea0ff;--on-accent:#0b1220;
     --good:#4ade80;--good-bg:rgba(74,222,128,.15);
@@ -51,7 +51,7 @@
   --text:#f3f5f8;--text2:#c3cad6;--text3:#9aa4b5;
   --glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);
   --stroke:rgba(255,255,255,.14);--line:rgba(255,255,255,.14);
-  --panel:#181d28;--field:rgba(255,255,255,.07);--ring:rgba(110,160,255,.35);
+  --panel:#181d28;--card-on:#242c3d;--field:rgba(255,255,255,.07);--ring:rgba(110,160,255,.35);
   --shadow:0 10px 30px rgba(0,0,0,.35);
   --accent:#6ea0ff;--on-accent:#0b1220;
   --good:#4ade80;--good-bg:rgba(74,222,128,.15);
@@ -124,9 +124,16 @@ h1,h2,p{margin:0}
 .empty{padding:28px;text-align:center;color:var(--text2);grid-column:1/-1;display:grid;gap:12px;justify-items:center}
 .card{padding:16px 16px 14px 20px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
-.card{transition:opacity .2s,filter .2s}
-.card.paid{opacity:.5;filter:saturate(.55)}
-.card.paid:hover,.card.paid:focus-within,.card.paid:active{opacity:.92;filter:none}
+.card{transition:opacity .2s,filter .2s,box-shadow .2s}
+/* a pagar: sólido, em destaque */
+.card.open{background:var(--card-on);-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--line);box-shadow:0 14px 30px rgba(20,35,70,.20),0 2px 4px rgba(20,35,70,.10)}
+.card.open::before{width:6px}
+.card.open .card-name{font-weight:800}
+.card.open .card-value.muted{color:var(--text2)}
+/* já pagas: translúcido, discreto */
+.card.paid{opacity:.4;filter:saturate(.35);box-shadow:none;border-color:transparent}
+.card.paid::before{width:3px}
+.card.paid:hover,.card.paid:focus-within,.card.paid:active{opacity:.9;filter:none}
 .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--text2);font-weight:600}
 .chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--field);color:var(--text2);white-space:nowrap}
 .chip.good{background:var(--good-bg);color:var(--good)}
@@ -546,7 +553,7 @@ function renderMain(){
     const val=e?(e.value!=null?'<div class="card-value">'+fmt(e.value)+'</div>':'<div class="card-value muted">Valor não informado</div>'):'<div class="card-value muted">—</div>';
     const id=esc(b.id);
     const actions=e?'<button class="btn" data-act="edit" data-id="'+id+'">Editar valor</button><button class="btn" data-act="undo" data-id="'+id+'">Desfazer</button>':'<button class="btn primary" data-act="pay" data-id="'+id+'">Marcar como paga</button>';
-    return '<div class="card glass" style="--c:'+colorFor(b.id)+'"><div class="card-top"><span>Dia '+due+'</span>'+chip+'</div><div class="card-name">'+esc(b.name)+'</div>'+val+'<div class="card-actions">'+actions+'</div></div>';
+    return '<div class="card glass '+(e?'paid':'open')+'" style="--c:'+colorFor(b.id)+'"><div class="card-top"><span>Dia '+due+'</span>'+chip+'</div><div class="card-name">'+esc(b.name)+'</div>'+val+'<div class="card-actions">'+actions+'</div></div>';
   }).join('');
 
   const months=closedMonths();
